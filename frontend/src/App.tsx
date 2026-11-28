@@ -6,6 +6,7 @@ import { RecommendPage } from "./pages/RecommendPage";
 import PlanEditorPage from "./pages/PlanEditorPage";
 import OptimizePlanPage from "./pages/OptimizePlanPage";
 import AfterSignupPage from "./pages/AfterSignupPage";
+import WeekEditorPage from "./pages/WeekEditorPage";
 import "@/styles/index.css"
 
 function App() {
@@ -19,6 +20,8 @@ function App() {
         <Route path="/optimize" element={<ProtectedRoute><OptimizePlanPage /></ProtectedRoute>} />
         <Route path="/plans/new" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
         <Route path="/plans/:planId/edit" element={<ProtectedRoute><PlanEditorPage /></ProtectedRoute>} />
+        <Route path="/weeks/new" element={<ProtectedRoute><WeekEditorPage /></ProtectedRoute>} />
+        <Route path="/weeks/:weekId/edit" element={<ProtectedRoute><WeekEditorPage /></ProtectedRoute>} />
         <Route path="/after-signup" element={<ProtectedRoute><AfterSignupPage /></ProtectedRoute>} />
         <Route path="/landing" element={<Landing />} />
     </Routes>

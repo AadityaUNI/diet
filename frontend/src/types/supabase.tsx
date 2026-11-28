@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -218,6 +218,7 @@ export type Database = {
       UserProfiles: {
         Row: {
           active_meal_plan_id: number | null
+          active_weekly_plan_id: number | null
           activity_level: string
           age: number
           carbs_target: number
@@ -238,6 +239,7 @@ export type Database = {
         }
         Insert: {
           active_meal_plan_id?: number | null
+          active_weekly_plan_id?: number | null
           activity_level: string
           age: number
           carbs_target?: number
@@ -258,6 +260,7 @@ export type Database = {
         }
         Update: {
           active_meal_plan_id?: number | null
+          active_weekly_plan_id?: number | null
           activity_level?: string
           age?: number
           carbs_target?: number
@@ -282,6 +285,75 @@ export type Database = {
             columns: ["active_meal_plan_id"]
             isOneToOne: false
             referencedRelation: "MealPlans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "UserProfiles_active_weekly_plan_id_fkey"
+            columns: ["active_weekly_plan_id"]
+            isOneToOne: false
+            referencedRelation: "WeeklyPlans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      WeeklyPlanDays: {
+        Row: {
+          day_of_week: number
+          planID: number | null
+          weekID: number
+        }
+        Insert: {
+          day_of_week: number
+          planID?: number | null
+          weekID: number
+        }
+        Update: {
+          day_of_week?: number
+          planID?: number | null
+          weekID?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "WeeklyPlanDays_planID_fkey"
+            columns: ["planID"]
+            isOneToOne: false
+            referencedRelation: "MealPlans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "WeeklyPlanDays_weekID_fkey"
+            columns: ["weekID"]
+            isOneToOne: false
+            referencedRelation: "WeeklyPlans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      WeeklyPlans: {
+        Row: {
+          created_at: string
+          id: number
+          name: string
+          userID: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          name: string
+          userID: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          name?: string
+          userID?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "WeeklyPlans_userID_fkey"
+            columns: ["userID"]
+            isOneToOne: false
+            referencedRelation: "UserProfiles"
             referencedColumns: ["id"]
           },
         ]

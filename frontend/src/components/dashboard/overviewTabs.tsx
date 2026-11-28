@@ -8,6 +8,7 @@ import type { FullPlanData } from "@/types/types";
 import { NoActivePlanEmptyState } from "@/components/dashboard/emptyPlanStates";
 import { PencilLine, Sparkles } from "lucide-react";
 import type { HydratedMeals } from "@/types/plan-editor";
+import type { ReactNode } from "react";
 
 export interface OverviewTabProps {
   activePlan: FullPlanData | null;
@@ -24,6 +25,10 @@ export interface OverviewTabProps {
     fat_target?: number;
     fiber_target?: number;
   };
+  // weekly plans: optional day switcher above the content, and a replacement view for non-today days
+  dayStrip?: ReactNode;
+  dayPreview?: ReactNode;
+  todayLabel?: string;
 }
 
 type MacroStat = {
@@ -103,10 +108,20 @@ export function OverviewTab(props: OverviewTabProps) {
     </TabsContent>)
   }
 
+  if (props.dayPreview)
+  {
+    return (
+    <TabsContent value="overview" className="flex flex-col gap-4">
+    {props.dayStrip}
+    {props.dayPreview}
+    </TabsContent>)
+  }
+
   if (!props.activePlan)
   {
     return (
     <TabsContent value="overview" className="flex flex-col gap-4">
+    {props.dayStrip}
     <NoActivePlanEmptyState />
     </TabsContent>)
   }
@@ -115,8 +130,9 @@ export function OverviewTab(props: OverviewTabProps) {
 
   return (
     <TabsContent value="overview" className="flex flex-col gap-4">
+      {props.dayStrip}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-outfit text-base font-bold">Today</h2>
+        <h2 className="font-outfit text-base font-bold">{props.todayLabel ? `Today · ${props.todayLabel}` : "Today"}</h2>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => props.onEditPlan(props.activePlan!)}>
             <PencilLine size={14} />

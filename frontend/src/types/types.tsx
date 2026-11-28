@@ -1,5 +1,6 @@
 export type UserProfile = {
   active_meal_plan_id: number | null;
+  active_weekly_plan_id?: number | null;
   activity_level: string;
   dietary_restrictions: string[]
   fitness_goals: string;

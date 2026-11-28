@@ -5,6 +5,9 @@ dist/
 postman
 
 data/
+# fixed benchmark dataset is committed so results are reproducible
+!backend/benchmarks/data/
+backend/benchmarks/results/
 
 AGENTS.md
 globalFoods.py

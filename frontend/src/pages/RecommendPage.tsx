@@ -15,6 +15,22 @@ import type { View, Goal } from "@/types/generated-plan";
 import { useAuth } from "@/auth/AuthContext";
 import { createUserPlanFromAI } from "@/auth/PlanService";
 import { calculateCalorieTarget } from "@/lib/calorieTarget";
+import { inferMacroPreset, macroTargetsFor } from "@/lib/macroTargets";
+
+/** Profile with the goal picked on this page; preset-based macros follow the goal, custom ones are kept. */
+function profileForGoal(profile: UserProfile, goal: Goal): UserProfile {
+  const withGoal = { ...profile, fitness_goals: goal };
+  const preset = inferMacroPreset(profile);
+  const macros = preset === "custom"
+    ? {
+        protein_target: Number(profile.protein_target),
+        carbs_target: Number(profile.carbs_target),
+        fat_target: Number(profile.fat_target),
+        fibre_target: Number(profile.fibre_target),
+      }
+    : macroTargetsFor(withGoal, preset);
+  return { ...withGoal, ...macros };
+}
 
 type RecommendVariables = {
   profile: UserProfile;
@@ -126,7 +142,9 @@ const recMutation = useMutation({
         loadingUser={profileQuery.isLoading}
         onGenerate={() => {
           if (profile && goal_calories !== null) {
-            const request = { profile, conditions, mustHave, restrictions, goal, goal_calories };
+            // the goal chosen here can differ from the saved one, so recompute calories and macros for it
+            const goalProfile = profileForGoal(profile, goal);
+            const request = { profile: goalProfile, conditions, mustHave, restrictions, goal, goal_calories: calculateCalorieTarget(goalProfile) };
             setLastRequest(request)
             recMutation.mutate(request)
           }

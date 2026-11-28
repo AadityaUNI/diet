@@ -24,7 +24,7 @@ import type { UserProfile } from "@/types/types"
 import { ACTIVITY_LEVELS, MACRO_PRESETS } from "@/lib/predefined"
 import { updateUserDetails } from "@/auth/UserService"
 import { CALORIE_GOAL_OPTIONS } from "@/lib/calorieTarget"
-import { calculateCalorieTarget } from "@/lib/calorieTarget"
+import { CALORIE_FIELDS, MACRO_FIELDS, inferMacroPreset, macroTargetsFor, type MacroPresetChoice } from "@/lib/macroTargets"
 
 interface EditProfileDialogProps {
   open: boolean
@@ -55,6 +55,8 @@ export function EditProfileDialog({
   })
 
   const [form, setForm] = useState<UserProfile>(() => normalizeForm(userData))
+  // preset the saved macros came from; "custom" means hand-entered and never auto-updated
+  const [preset, setPreset] = useState<MacroPresetChoice>(() => inferMacroPreset(userData))
   const [step, setStep] = useState(0)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,6 +66,7 @@ export function EditProfileDialog({
     if (open) {
       const timeout = window.setTimeout(() => {
         setForm(normalizeForm(userData))
+        setPreset(inferMacroPreset(userData))
         setStep(0)
         setError(null)
       }, 0)
@@ -72,9 +75,31 @@ export function EditProfileDialog({
     }
   }, [open, userData])
 
-  const update = <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+  const withPresetMacros = (profile: UserProfile, choice: MacroPresetChoice): UserProfile => {
+    if (choice === "custom") return profile
+    const targets = macroTargetsFor(profile, choice)
+    return {
+      ...profile,
+      protein_target: String(targets.protein_target),
+      carbs_target: String(targets.carbs_target),
+      fat_target: String(targets.fat_target),
+      fibre_target: String(targets.fibre_target),
+    }
   }
+
+  const update = <K extends keyof UserProfile>(key: K, value: UserProfile[K]) => {
+    // typing a macro by hand switches to custom so later goal changes don't overwrite it
+    if (MACRO_FIELDS.has(key)) setPreset("custom")
+    setForm((prev) => {
+      const next = { ...prev, [key]: value }
+      return CALORIE_FIELDS.has(key) && !MACRO_FIELDS.has(key) ? withPresetMacros(next, preset) : next
+    })
+  }
+
+  const presetItems = [
+    ...MACRO_PRESETS.map(({ value, label }) => ({ value, label })),
+    { value: "custom", label: "Custom" },
+  ]
 
   const handleSave = async () => {
     setSaving(true)
@@ -183,19 +208,12 @@ export function EditProfileDialog({
               <Label className="text-xs text-foreground/70">Macro Preset</Label>
               <Select 
                 name="macro_preset" 
-                items={MACRO_PRESETS}
-                value="balanced" 
+                items={presetItems}
+                value={preset}
                 onValueChange={(v) => {
-                  const preset = MACRO_PRESETS.find(p => p.value === v)
-                  if (preset) {
-                    const calorieTarget = calculateCalorieTarget(form)
-                    const weightLbs = Number(form.weight) * 2.20462
-                    const targets = preset.getTargets(calorieTarget, weightLbs)
-                    update("protein_target", String(Math.round(targets.protein)))
-                    update("carbs_target", String(Math.round(targets.carbs)))
-                    update("fat_target", String(Math.round(targets.fat)))
-                    update("fibre_target", String(Math.round(targets.fibre)))
-                  }
+                  const choice = (v ?? "custom") as MacroPresetChoice
+                  setPreset(choice)
+                  setForm((prev) => withPresetMacros(prev, choice))
                 }}
               >
                 <SelectTrigger className="w-full">
@@ -211,9 +229,20 @@ export function EditProfileDialog({
                         </div>
                       </SelectItem>
                     ))}
+                    <SelectItem value="custom">
+                      <div className="flex flex-col">
+                        <span>Custom</span>
+                        <span className="text-xs text-muted-foreground">Your own numbers, kept as entered</span>
+                      </div>
+                    </SelectItem>
                   </SelectGroup>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                {preset === "custom"
+                  ? "Custom macros stay as you set them when your goal changes."
+                  : "These update automatically when you change your goal or body details."}
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

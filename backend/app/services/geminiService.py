@@ -29,6 +29,19 @@ def to_csv_string(regional):
         writer.writerow(row)
     return buffer.getvalue()
     
+def format_macro_targets(constraints: ConstraintInput) -> str:
+    targets = [
+        ("Protein", constraints.protein_target),
+        ("Carbohydrates", constraints.carbs_target),
+        ("Fat", constraints.fat_target),
+        ("Fibre", constraints.fibre_target),
+    ]
+    given = [f"{name} {round(value)}g" for name, value in targets if value is not None]
+    if not given:
+        return "not set — choose sensible levels for the fitness goal"
+    return ", ".join(given)
+
+
 def call_gemini(constraints: ConstraintInput, regional_list: list, gemini):
     prompt = f"""You are an expert dietitian and home cook specializing in creating therapeutic diets that adhere to specific health conditions (e.g., inflammation, RA) and dietary restrictions (e.g., vegan, vegetarian). Your primary objective is to hit the patient's goal calorie target for the day, and their macronutrient needs (carbohydrates, fats, proteins, fibre), based on their specific fitness goals.
 
@@ -49,11 +62,12 @@ def call_gemini(constraints: ConstraintInput, regional_list: list, gemini):
 
         5. MICRO-NUTRIENTS: Since micro-nutrient data is absent, approximate completeness by ensuring a wide variety of meals and ingredients across the plans.
 
-        LASTLY AND VERY IMPORTANTLY: Treat the Goal Calories figure below as the target to get as close to as possible for each plan, adjusting protein/carbs/fat/fibre to sensible levels around it — by scaling ingredient amounts appropriately or using a well-chosen set of meals — while still keeping every meal a real, coherent dish.
+        LASTLY AND VERY IMPORTANTLY: Treat the Goal Calories figure below as the target to get as close to as possible for each plan, bringing protein/carbs/fat/fibre as close to the daily macro targets below as is realistic — by scaling ingredient amounts appropriately or using a well-chosen set of meals — while still keeping every meal a real, coherent dish.
 
 
         ### User Constraints
         - Goal calories (target for each plan): {constraints.goal_calories} kcal
+        - Daily macro targets (for each plan): {format_macro_targets(constraints)}
         - Fitness goals: {constraints.fitness_goals}
         - Age: {constraints.age} years
         - Biological Sex: {constraints.sex}
